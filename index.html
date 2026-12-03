@@ -69,7 +69,7 @@
   --transition-view:    380ms cubic-bezier(0.16, 1, 0.3, 1);
 
   /* --- Layout ---------------------------------------------------------- */
-  --card-min-width:  280px;  /* Grid auto-fit floor  */
+  --card-min-width:  clamp(220px, 26vw, 340px);  /* Grid auto-fit floor  */
   --hub-max-width:   1400px;
 }
 
@@ -96,7 +96,7 @@ body {
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  touch-action: auto;       /* Removes 300ms tap delay + double-tap zoom */
+  touch-action: auto;               /* must be 'auto' on <body>: a non-auto value breaks iOS scroll of nested containers */
   overscroll-behavior: none;
 }
 
@@ -105,16 +105,16 @@ body {
    ========================================================================== */
 #hub {
   position: absolute;
-  top:0;right:0;bottom:0;left:0;
-  height: 100%;                      /* ← iOS won't scroll a top/bottom-sized box without this */
+  inset: 0;
+  height: 100%;                     /* explicit height — iOS won't scroll a top/bottom-sized box */
   display: flex;
   flex-direction: column;
   padding: var(--space-xl) var(--space-lg) var(--space-lg);
   transition: opacity var(--transition-view), transform var(--transition-view);
-  overflow-y: scroll;                /* ← 'scroll' is more reliable than 'auto' on iOS */
+  overflow-y: scroll;               /* 'scroll' (not auto) is more reliable on iOS */
   overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;/* iOS momentum scrolling */
+  touch-action: pan-y;              /* allow vertical finger-drag to scroll */
   overscroll-behavior: contain;
 }
 
@@ -197,11 +197,11 @@ body.game-active #hub {
 }
 
 .game-card__thumb {
-  position: relative;
+  aspect-ratio: 16 / 10;
   width: 100%;
-  height: 0;
-  padding-top: 62.5%;                /* 16:10 without aspect-ratio (old kiosk browsers) */
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: calc(4rem * var(--font-scale));
   /* Per-card accent is injected inline from the registry */
   background:
@@ -209,11 +209,6 @@ body.game-active #hub {
       var(--card-accent, var(--color-primary)) 0%,
       transparent 70%),
     var(--bg-surface-2);
-}
-
-.game-card__thumb-in {
-  position: absolute; top: 0; right: 0; bottom: 0; left: 0;
-  display: flex; align-items: center; justify-content: center;
 }
 
 .game-card__body {
@@ -253,7 +248,7 @@ body.game-active #hub {
    ========================================================================== */
 #viewport {
   position: absolute;
-  top:0;right:0;bottom:0;left:0;
+  inset: 0;
   width: 100vw;
   height: 100vh;
   height: 100dvh;                   /* Respect mobile browser chrome */
@@ -328,7 +323,7 @@ body.game-active.controls-hidden #exit-bar {
 /* Small loading shimmer shown while an iframe boots */
 #loader {
   position: fixed;
-  top:0;right:0;bottom:0;left:0;
+  inset: 0;
   z-index: 15;
   display: none;
   align-items: center;
@@ -372,7 +367,7 @@ body.game-loading #loader { display: flex; }
 body.game-active #hub-gear { display: none; }   /* hide while a game is open */
 
 #hub-drawer-backdrop {
-  position: fixed; top:0;right:0;bottom:0;left:0; z-index: 30;
+  position: fixed; inset: 0; z-index: 30;
   background: var(--bg-overlay); display: none;
 }
 #hub-drawer-backdrop.open { display: block; }
@@ -461,7 +456,7 @@ input[type="color"].hub-color {
   <div id="loader"><div class="spinner"></div>Loading game…</div>
 
   <!-- Idle screensaver / attract overlay -->
-  <div id="screensaver" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;display:none;background:#000 center/cover no-repeat;cursor:pointer;"></div>
+  <div id="screensaver" style="position:fixed;inset:0;z-index:90;display:none;background:#000 center/cover no-repeat;cursor:pointer;"></div>
 
   <div id="exit-bar">
     <button class="exit-btn" id="exit-btn" type="button" aria-label="Return to hub" title="Return to hub">
@@ -520,6 +515,17 @@ input[type="color"].hub-color {
         </div>
       </div>
 
+      <div class="hub-section-title">Display</div>
+      <label class="hub-field" style="flex-direction:row;align-items:center;gap:10px;cursor:pointer">
+        <input id="cfg-autofs" type="checkbox" style="width:22px;height:22px">
+        <span>Go full screen on the first tap (hides the browser's top bar)</span>
+      </label>
+      <div class="hub-row">
+        <button id="cfg-fs-enter" class="hub-btn-sm" type="button">Enter full screen now</button>
+        <button id="cfg-fs-exit" class="hub-btn-sm" type="button">Exit full screen</button>
+      </div>
+      <span id="cfg-fs-note" style="font-size:var(--font-size-sm);color:var(--text-secondary)">"Exit full screen" also turns off the automatic option so it doesn't jump back in on the next tap.</span>
+
       <div class="hub-section-title">Screensaver</div>
       <div class="hub-field">
         <span>Screensaver image <span style="color:var(--text-secondary)">(shown full-screen after the device is idle)</span></span>
@@ -556,28 +562,20 @@ input[type="color"].hub-color {
       icon: "🎡", accent: "#1e6fff", path: "games/prize-wheel/index.html" },
     { id: "plinko", title: "Plinko", description: "Drop the chip and watch it fall.",
       icon: "🎯", accent: "#00d1b2", path: "games/plinko/index.html" },
-    { id: "press-your-luck", title: "Press Your Luck", description: "Spin the board, dodge the Whammy, win a prize",
-      icon: "🎰", accent: "#22d3ee", path: "games/press-your-luck/index.html" },
-     { id: "catch-the-criminal", title: "Catch the Criminal", description: "Tap the screen to flash your spotlight and apprehend the moving targets!",
-  icon: "🕵️‍♂️", accent: "#ff3333", path: "games/catch-the-criminal/index.html" },
-     { id: "match-win", title: "Match & Win", description: "Test your memory and flip cards to find a matching pair of prizes!",
-  icon: "🃏", accent: "#ff4757", path: "games/match-win/index.html" },
-      { id: "retro-jump", title: "Retro Jump & Win", description: "Bounce up the 8-bit platforms — the higher you climb, the better the prize tier!",
+    { id: "catch-the-criminal", title: "Catch the Criminal", description: "Tap the screen to flash your spotlight and apprehend the moving targets!",
+      icon: "🕵️‍♂️", accent: "#ff3333", path: "games/catch-the-criminal/index.html" },
+    { id: "match-win", title: "Match & Win", description: "Test your memory and flip cards to find a matching pair of prizes!",
+      icon: "🃏", accent: "#ff4757", path: "games/match-win/index.html" },
+    { id: "retro-jump", title: "Retro Jump & Win", description: "Bounce up the 8-bit platforms — the higher you climb, the better the prize tier!",
       icon: "🕹️", accent: "#39d353", path: "games/retro-jump/index.html" },
-     { id: "spotlight-shooter", title: "Spot Light Shooter", description: "Catch as many criminals with the spotlight before time runs out!",
-  icon: "🔦", accent: "#1e6fff", path: "games/spotlight-shooter/index.html" }
+    { id: "spotlight-shooter", title: "Spot Light Shooter", description: "Catch as many criminals with the spotlight before time runs out!",
+      icon: "🔦", accent: "#1e6fff", path: "games/spotlight-shooter/index.html" }
     // → Add future games here (id/title/icon/accent/path). Customization is layered on top.
   ];
 
   /* ==========================================================================
      CUSTOMIZATION STORE  (persisted to localStorage)
      ========================================================================= */
-  // Safe deep-clone: structuredClone isn't available on older/embedded kiosk
-  // browsers (e.g. the ViewSonic display's browser), and an unguarded call to
-  // it throws before anything else on the page can run. JSON round-tripping
-  // covers everything HUB_DEFAULTS / config.json actually contain (plain
-  // objects, arrays, strings, numbers) and works everywhere.
-  function deepClone(x) { return JSON.parse(JSON.stringify(x)); }
   const HUB_STORE = "lvt_game_hub_v1";
   const HUB_DEFAULTS = {
     hubTitle: "LVT Game Hub",
@@ -588,12 +586,13 @@ input[type="color"].hub-color {
     bgImage: "",
     screensaverImg: "",  // optional attract image shown after idle
     idleSeconds: 180,    // idle time before the screensaver appears (default 3 min)
+    autoFullscreen: true, // enter full screen on the first tap (hides the browser's top bar)
     games: {}            // id -> { title, description, accent, image }
   };
   const hadLocalHub = (function(){ try { return !!localStorage.getItem(HUB_STORE); } catch (e) { return false; } })();
   function hubLoad() {
-    try { const r = localStorage.getItem(HUB_STORE); if (r) return Object.assign(deepClone(HUB_DEFAULTS), JSON.parse(r)); } catch (e) {}
-    return deepClone(HUB_DEFAULTS);
+    try { const r = localStorage.getItem(HUB_STORE); if (r) return Object.assign(structuredClone(HUB_DEFAULTS), JSON.parse(r)); } catch (e) {}
+    return structuredClone(HUB_DEFAULTS);
   }
   let hubCfg = hubLoad();
   function hubSave() {
@@ -684,7 +683,7 @@ input[type="color"].hub-color {
           ? '<img src="' + escapeAttr(img) + '" alt="" style="width:100%;height:100%;object-fit:cover" />'
           : (game.icon || "🎮");
         card.innerHTML =
-          '<div class="game-card__thumb"><div class="game-card__thumb-in">' + thumbInner + '</div></div>' +
+          '<div class="game-card__thumb">' + thumbInner + '</div>' +
           '<div class="game-card__body">' +
             '<h2 class="game-card__title">' + escapeHtml(gval(game, "title")) + '</h2>' +
             '<p class="game-card__desc">' + escapeHtml(gval(game, "description") || "") + '</p>' +
@@ -693,8 +692,7 @@ input[type="color"].hub-color {
         card.addEventListener("click", function () { launchGame(game); });
         frag.appendChild(card);
       });
-      while (grid.firstChild) grid.removeChild(grid.firstChild);
-      grid.appendChild(frag);
+      grid.replaceChildren(frag);
     }
 
     /* ---- Launcher (iframe) ---------------------------------------------- */
@@ -709,6 +707,17 @@ input[type="color"].hub-color {
       body.classList.remove("game-active", "game-loading", "controls-hidden");
       clearTimeout(hideTimer);
       viewport.src = "about:blank";
+      // iOS/Safari can leave the hub's touch-scroll layer "stuck" after it was
+      // hidden behind the game iframe. Rebuild it so scrolling works without a refresh.
+      const hub = document.getElementById("hub");
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      hub.style.overflowY = "hidden";
+      hub.style.webkitOverflowScrolling = "auto";
+      requestAnimationFrame(function () {
+        hub.style.overflowY = "scroll";
+        hub.style.webkitOverflowScrolling = "touch";
+        hub.scrollTop = 0;
+      });
     }
     let hideTimer = null;
     function scheduleControlsHide() {
@@ -738,7 +747,7 @@ input[type="color"].hub-color {
       if (__settingsUnlocked) { onSuccess(); return; }
       let entry = "";
       const ov = document.createElement("div");
-      ov.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.78);";
+      ov.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.78);";
       const panel = document.createElement("div");
       panel.style.cssText = "background:var(--bg-surface);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:24px;width:280px;max-width:88vw;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);";
       const title = document.createElement("div");
@@ -793,6 +802,7 @@ input[type="color"].hub-color {
       document.getElementById("cfg-bgimage").value = (hubCfg.bgImage && hubCfg.bgImage.indexOf("data:") === 0) ? "" : (hubCfg.bgImage || "");
       document.getElementById("cfg-ss-image").value = (hubCfg.screensaverImg && hubCfg.screensaverImg.indexOf("data:") === 0) ? "" : (hubCfg.screensaverImg || "");
       document.getElementById("cfg-ss-minutes").value = Math.round((hubCfg.idleSeconds || 180) / 60);
+      document.getElementById("cfg-autofs").checked = hubCfg.autoFullscreen !== false;
       setBgTypeUI(hubCfg.bgType || "color");
       syncBgPreview();
       syncSsPreview();
@@ -838,7 +848,7 @@ input[type="color"].hub-color {
 
     document.getElementById("cfg-export").addEventListener("click", exportHubConfig);
     document.getElementById("cfg-reset-all").addEventListener("click", function () {
-      hubCfg = deepClone(HUB_DEFAULTS); hubSave(); syncGlobal(); renderGameEditors(); applyHub(); renderGrid();
+      hubCfg = structuredClone(HUB_DEFAULTS); hubSave(); syncGlobal(); renderGameEditors(); applyHub(); renderGrid();
     });
 
     // ---- Per-game editors ----
@@ -901,7 +911,7 @@ input[type="color"].hub-color {
       if (!published) return;
       const localTs = hadLocalHub ? (hubCfg.updatedAt || 0) : -1;   // no local draft → published wins
       if ((published.updatedAt || 0) >= localTs) {
-        hubCfg = Object.assign(deepClone(HUB_DEFAULTS), published);
+        hubCfg = Object.assign(structuredClone(HUB_DEFAULTS), published);
         applyHub(); renderGrid();
       }
     }
@@ -932,7 +942,56 @@ input[type="color"].hub-color {
         if (doc) ["pointerdown", "keydown", "touchstart"].forEach(function (evt) {
           doc.addEventListener(evt, resetIdle, { passive: true });
         });
+        // A tap inside a running game also counts as the gesture browsers require for full screen.
+        if (doc) ["pointerup", "touchend", "click"].forEach(function (evt) {
+          doc.addEventListener(evt, maybeAutoFullscreen, true);
+        });
       } catch (e) { /* cross-origin (shouldn't happen) — ignore */ }
+    }
+
+    /* ---- Full screen (hides the browser's tab/address bars) ----
+       Browsers only allow this from a real tap, so we request it on the first tap.
+       The games run in an iframe inside this page, so one request covers hub + games. */
+    function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null; }
+    function fsSupported() {
+      const el = document.documentElement;
+      return !!(el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen);
+    }
+    function enterFullscreen() {
+      if (fsElement() || !fsSupported()) return;
+      const el = document.documentElement;
+      try {
+        const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: "hide" })
+                : el.webkitRequestFullscreen ? el.webkitRequestFullscreen()
+                : el.msRequestFullscreen();
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) { /* blocked or unsupported — ignore */ }
+    }
+    function exitFullscreen() {
+      if (!fsElement()) return;                       // nothing to exit
+      try {
+        const f = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+        const p = f && f.call(document);
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+    }
+    function maybeAutoFullscreen() {
+      if (hubCfg.autoFullscreen === false || fsElement() || !fsSupported()) return;
+      if (drawer.classList.contains("open")) return;                  // let staff work in settings
+      if (document.querySelector('div[style*="99999"]')) return;      // not while the code keypad is up
+      enterFullscreen();
+    }
+    ["pointerup", "touchend", "click", "keydown"].forEach(function (evt) {
+      document.addEventListener(evt, maybeAutoFullscreen, true);
+    });
+    document.getElementById("cfg-autofs").addEventListener("change", function (e) { hubCfg.autoFullscreen = e.target.checked; hubSave(); });
+    document.getElementById("cfg-fs-enter").addEventListener("click", enterFullscreen);
+    document.getElementById("cfg-fs-exit").addEventListener("click", function () {
+      hubCfg.autoFullscreen = false; document.getElementById("cfg-autofs").checked = false; hubSave(); exitFullscreen();
+    });
+    if (!fsSupported()) {
+      document.getElementById("cfg-fs-note").textContent =
+        "This browser doesn't allow full screen from a web page. On iPhone, tap Share → Add to Home Screen and open it from the icon.";
     }
 
     applyHub();
@@ -942,38 +1001,42 @@ input[type="color"].hub-color {
     resetIdle();   // start the idle countdown
   })();
   </script>
-   <script>
-(function () {
-  var hub = document.getElementById("hub");
-  if (!hub) return;
-  var startY = 0, startScroll = 0, dragging = false, lastY = 0, lastT = 0, vel = 0, raf = null;
-  hub.addEventListener("touchstart", function (e) {
-    if (e.touches.length !== 1) return;
-    dragging = true;
-    startY = lastY = e.touches[0].clientY;
-    startScroll = hub.scrollTop;
-    lastT = e.timeStamp; vel = 0;
-    if (raf) { cancelAnimationFrame(raf); raf = null; }
-  }, { passive: true });
-  hub.addEventListener("touchmove", function (e) {
-    if (!dragging || e.touches.length !== 1) return;
-    var y = e.touches[0].clientY;
-    hub.scrollTop = startScroll - (y - startY);
-    var dt = e.timeStamp - lastT;
-    if (dt > 0) vel = (y - lastY) / dt;
-    lastY = y; lastT = e.timeStamp;
-    if (e.cancelable) e.preventDefault();
-  }, { passive: false });
-  hub.addEventListener("touchend", function () {
-    dragging = false;
-    var v = vel * 16;
-    (function glide() {
-      if (Math.abs(v) < 0.4) { raf = null; return; }
-      hub.scrollTop -= v; v *= 0.94;
-      raf = requestAnimationFrame(glide);
-    })();
-  }, { passive: true });
-})();
-</script>
+
+  <!-- iOS touch-scroll fallback: some iOS WebKit builds refuse to momentum-scroll
+       a nested overflow container even with correct CSS. This drives #hub.scrollTop
+       from touch events directly, with a little inertia, so the grid always scrolls. -->
+  <script>
+  (function () {
+    var hub = document.getElementById("hub");
+    if (!hub) return;
+    var startY = 0, startScroll = 0, dragging = false, lastY = 0, lastT = 0, vel = 0, raf = null;
+    hub.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1) return;
+      dragging = true;
+      startY = lastY = e.touches[0].clientY;
+      startScroll = hub.scrollTop;
+      lastT = e.timeStamp; vel = 0;
+      if (raf) { cancelAnimationFrame(raf); raf = null; }
+    }, { passive: true });
+    hub.addEventListener("touchmove", function (e) {
+      if (!dragging || e.touches.length !== 1) return;
+      var y = e.touches[0].clientY;
+      hub.scrollTop = startScroll - (y - startY);      // follow the finger
+      var dt = e.timeStamp - lastT;
+      if (dt > 0) vel = (y - lastY) / dt;              // px per ms (for inertia)
+      lastY = y; lastT = e.timeStamp;
+      if (e.cancelable) e.preventDefault();            // stop the (broken) native gesture fighting us
+    }, { passive: false });
+    hub.addEventListener("touchend", function () {
+      dragging = false;
+      var v = vel * 16;                                // carry momentum
+      (function glide() {
+        if (Math.abs(v) < 0.4) { raf = null; return; }
+        hub.scrollTop -= v; v *= 0.94;
+        raf = requestAnimationFrame(glide);
+      })();
+    }, { passive: true });
+  })();
+  </script>
 </body>
 </html>
