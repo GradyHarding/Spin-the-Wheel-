@@ -399,19 +399,25 @@ body.game-active #hub-gear { display: none; }   /* hide while a game is open */
   background: var(--color-danger); color: #fff; font-size: 1.2rem; cursor: pointer;
 }
 .hub-drawer__scroll {
-  flex: 1; overflow-y: auto; padding: var(--space-md);
-  display: flex; flex-direction: column; gap: var(--space-lg);
+  flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-md);
+  display: block;   /* block layout + margins (not flex + gap): older browsers squash flex columns */
   -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
 }
+.hub-drawer__scroll > * + * { margin-top: var(--space-lg); }
+.hub-drawer__scroll > .hub-btn-sm { display: block; width: 100%; }
 .hub-section-title { font-weight: var(--font-weight-bold); font-size: var(--font-size-base); color: var(--color-accent); }
-.hub-field { display: flex; flex-direction: column; gap: 6px; }
+.hub-field { display: flex; flex-direction: column; }
+.hub-field > * + * { margin-top: 6px; }
+.hub-field.hub-field--row { flex-direction: row; align-items: center; cursor: pointer; }
+.hub-field.hub-field--row > * + * { margin-top: 0; margin-left: 10px; }
 .hub-field > span { font-size: var(--font-size-sm); color: var(--text-secondary); }
 .hub-drawer input[type="text"] {
   width: 100%; padding: 10px 12px; border-radius: var(--radius-sm);
   border: 1px solid rgba(255,255,255,0.1); background: var(--bg-app);
   color: var(--text-primary); font-family: inherit; font-size: var(--font-size-base);
 }
-.hub-row { display: flex; align-items: center; gap: var(--space-sm); }
+.hub-row { display: flex; align-items: center; }
+.hub-row > * + * { margin-left: var(--space-sm); }
 input[type="color"].hub-color {
   width: 48px; height: 36px; padding: 0; cursor: pointer;
   border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius-sm); background: var(--bg-app);
@@ -435,8 +441,9 @@ input[type="color"].hub-color {
 .hub-game-card-edit {
   background: var(--bg-app); border: 1px solid rgba(255,255,255,0.08);
   border-radius: var(--radius-md); padding: var(--space-md);
-  display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-sm);
+  display: flex; flex-direction: column; margin-bottom: var(--space-sm);
 }
+.hub-game-card-edit > * + * { margin-top: var(--space-sm); }
 .hub-thumb-preview {
   width: 72px; height: 46px; object-fit: cover;
   border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.1);
@@ -521,7 +528,7 @@ input[type="color"].hub-color {
       </div>
 
       <div class="hub-section-title">Display</div>
-      <label class="hub-field" style="flex-direction:row;align-items:center;gap:10px;cursor:pointer">
+      <label class="hub-field hub-field--row">
         <input id="cfg-autofs" type="checkbox" style="width:22px;height:22px">
         <span>Go full screen on the first tap (hides the browser's top bar)</span>
       </label>
@@ -529,7 +536,7 @@ input[type="color"].hub-color {
         <button id="cfg-fs-enter" class="hub-btn-sm" type="button">Enter full screen now</button>
         <button id="cfg-fs-exit" class="hub-btn-sm" type="button">Exit full screen</button>
       </div>
-      <span id="cfg-fs-note" style="font-size:var(--font-size-sm);color:var(--text-secondary)">"Exit full screen" also turns off the automatic option so it doesn't jump back in on the next tap.</span>
+      <span id="cfg-fs-note" style="display:block;font-size:var(--font-size-sm);color:var(--text-secondary)">"Exit full screen" also turns off the automatic option so it doesn't jump back in on the next tap.</span>
 
       <div class="hub-section-title">Screensaver</div>
       <div class="hub-field">
