@@ -105,7 +105,7 @@ body {
    ========================================================================== */
 #hub {
   position: absolute;
-  inset: 0;
+  top:0;right:0;bottom:0;left:0;inset:0;
   height: 100%;                     /* explicit height — iOS won't scroll a top/bottom-sized box */
   display: flex;
   flex-direction: column;
@@ -248,7 +248,7 @@ body.game-active #hub {
    ========================================================================== */
 #viewport {
   position: absolute;
-  inset: 0;
+  top:0;right:0;bottom:0;left:0;inset:0;
   width: 100vw;
   height: 100vh;
   height: 100dvh;                   /* Respect mobile browser chrome */
@@ -323,7 +323,7 @@ body.game-active.controls-hidden #exit-bar {
 /* Small loading shimmer shown while an iframe boots */
 #loader {
   position: fixed;
-  inset: 0;
+  top:0;right:0;bottom:0;left:0;inset:0;
   z-index: 15;
   display: none;
   align-items: center;
@@ -367,7 +367,7 @@ body.game-loading #loader { display: flex; }
 body.game-active #hub-gear { display: none; }   /* hide while a game is open */
 
 #hub-drawer-backdrop {
-  position: fixed; inset: 0; z-index: 30;
+  position: fixed; top:0;right:0;bottom:0;left:0;inset:0; z-index: 30;
   background: var(--bg-overlay); display: none;
 }
 #hub-drawer-backdrop.open { display: block; }
@@ -436,6 +436,10 @@ input[type="color"].hub-color {
   width: 72px; height: 46px; object-fit: cover;
   border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.1);
 }
+
+/* ---- Old-browser fallbacks ---- */
+@supports not (aspect-ratio: 1 / 1) { .game-card__thumb { min-height: 180px; } }
+@supports not (width: clamp(1px, 2vw, 3px)) { :root { --card-min-width: 260px; } }
 </style>
 </head>
 <body>
@@ -456,7 +460,7 @@ input[type="color"].hub-color {
   <div id="loader"><div class="spinner"></div>Loading game…</div>
 
   <!-- Idle screensaver / attract overlay -->
-  <div id="screensaver" style="position:fixed;inset:0;z-index:90;display:none;background:#000 center/cover no-repeat;cursor:pointer;"></div>
+  <div id="screensaver" style="position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:90;display:none;background:#000 center/cover no-repeat;cursor:pointer;"></div>
 
   <div id="exit-bar">
     <button class="exit-btn" id="exit-btn" type="button" aria-label="Return to hub" title="Return to hub">
@@ -553,6 +557,18 @@ input[type="color"].hub-color {
   </aside>
 
   <script>
+  /* Compatibility for older browsers (e.g. signage-board browsers).
+     structuredClone needs Chrome 98+, replaceChildren needs Chrome 86+.
+     These stand-ins only install when the feature is missing. */
+  if (typeof window.structuredClone !== "function") {
+    window.structuredClone = function (v) { return v === undefined ? v : JSON.parse(JSON.stringify(v)); };
+  }
+  if (!Element.prototype.replaceChildren) {
+    Element.prototype.replaceChildren = function () {
+      while (this.firstChild) this.removeChild(this.firstChild);
+      for (var i = 0; i < arguments.length; i++) this.appendChild(arguments[i]);
+    };
+  }
   /* ==========================================================================
      4. DYNAMIC REGISTRY  (paths are fixed; titles/art/colors are editable in
      the Settings drawer and stored in the browser).
@@ -747,7 +763,7 @@ input[type="color"].hub-color {
       if (__settingsUnlocked) { onSuccess(); return; }
       let entry = "";
       const ov = document.createElement("div");
-      ov.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.78);";
+      ov.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.78);";
       const panel = document.createElement("div");
       panel.style.cssText = "background:var(--bg-surface);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:24px;width:280px;max-width:88vw;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);";
       const title = document.createElement("div");

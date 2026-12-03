@@ -1,52 +1,83 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kiosk Diagnostic</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board check</title>
+<!-- Deliberately written in old-style JS (var, function, no arrows/templates) so it runs on very old browsers. -->
 <style>
-body{margin:0;padding:24px;background:#0b1020;color:#fff;font:22px/1.4 Arial,sans-serif}
-h1{margin:0 0 8px;font-size:30px}
-.ua{word-break:break-all;background:#1c2540;padding:12px;border-radius:8px;font-size:18px;margin-bottom:16px}
-table{border-collapse:collapse;width:100%}
-td{padding:8px 10px;border-bottom:1px solid #2a3556}
-.ok{color:#4ade80;font-weight:bold}.no{color:#f87171;font-weight:bold}
-</style></head><body>
-<h1>Kiosk Diagnostic</h1>
-<div>Take a photo of this screen and send it over.</div>
-<div class="ua" id="ua"></div>
-<div id="summary" style="margin-bottom:12px;font-size:26px"></div>
+  body { margin:0; padding:40px; background:#0e1420; color:#f4f7fb; font-family:Arial, Helvetica, sans-serif; }
+  h1 { margin:0 0 6px; font-size:44px; }
+  p.sub { margin:0 0 28px; color:#9fb0c7; font-size:24px; }
+  table { border-collapse:collapse; width:100%; max-width:1400px; }
+  td { padding:12px 16px; font-size:28px; border-bottom:1px solid #22304a; vertical-align:top; }
+  td.k { color:#9fb0c7; width:48%; }
+  .ok   { color:#3ddc84; font-weight:bold; }
+  .bad  { color:#ff4d5e; font-weight:bold; }
+  .info { color:#f4f7fb; word-break:break-all; }
+  #verdict { margin:30px 0 0; font-size:34px; font-weight:bold; }
+</style>
+</head>
+<body>
+<h1>Board check</h1>
+<p class="sub">If you can read this, the board can open the GitHub link. Photograph or screenshot this page and send it to me.</p>
 <table id="t"></table>
+<div id="verdict"></div>
+
 <script>
-(function(){
-  var rows=[], bad=0;
-  function add(name,ok){ rows.push([name,ok]); if(!ok) bad++; }
-  function css(p,v){ try{ return !!(window.CSS && CSS.supports && CSS.supports(p,v)); }catch(e){ return false; } }
-  function js(fn){ try{ return !!fn(); }catch(e){ return false; } }
-  var m=(navigator.userAgent||"").match(/Chrom(?:e|ium)\/(\d+)/);
-  document.getElementById("ua").textContent=navigator.userAgent+"  |  screen "+screen.width+"x"+screen.height+"  |  viewport "+innerWidth+"x"+innerHeight+"  |  dpr "+devicePixelRatio;
-  add("CSS  inset shorthand", css("inset","0"));
-  add("CSS  aspect-ratio", css("aspect-ratio","16/10"));
-  add("CSS  clamp()", css("width","clamp(1px,2px,3px)"));
-  add("CSS  min()", css("width","min(1px,2px)"));
-  add("CSS  dvh units", css("height","100dvh"));
-  add("CSS  container queries (cqw)", css("width","10cqw"));
-  add("CSS  flex gap", css("gap","4px"));
-  add("CSS  grid", css("display","grid"));
-  add("CSS  :focus-visible", js(function(){ document.querySelector(":focus-visible"); return true; }));
-  add("CSS  backdrop-filter", css("backdrop-filter","blur(2px)") || css("-webkit-backdrop-filter","blur(2px)"));
-  add("JS   structuredClone", typeof structuredClone==="function");
-  add("JS   replaceChildren", js(function(){ return typeof document.body.replaceChildren==="function"; }));
-  add("JS   optional chaining ?.", js(function(){ return new Function("var a=null;return a?.b===undefined")(); }));
-  add("JS   nullish ??", js(function(){ return new Function("return (null??1)===1")(); }));
-  add("JS   Array.at()", typeof [].at==="function");
-  add("JS   ctx.roundRect", js(function(){ return typeof CanvasRenderingContext2D.prototype.roundRect==="function"; }));
-  add("JS   fetch", typeof fetch==="function");
-  add("JS   localStorage", js(function(){ localStorage.setItem("_d","1"); localStorage.removeItem("_d"); return true; }));
-  add("JS   Web Audio", !!(window.AudioContext||window.webkitAudioContext));
-  add("JS   ResizeObserver", typeof ResizeObserver==="function");
-  var html="";
-  rows.forEach(function(r){ html+="<tr><td>"+r[0]+"</td><td class='"+(r[1]?"ok":"no")+"'>"+(r[1]?"YES":"NO")+"</td></tr>"; });
-  document.getElementById("t").innerHTML=html;
-  document.getElementById("summary").innerHTML="Chrome version: <b>"+(m?m[1]:"unknown")+"</b> &nbsp; Unsupported features: <b class='"+(bad?"no":"ok")+"'>"+bad+"</b>";
+(function () {
+  var rows = [];
+  var fails = 0;
+
+  function info(label, value) { rows.push([label, '<span class="info">' + value + '</span>']); }
+  function test(label, ok) {
+    if (!ok) { fails++; }
+    rows.push([label, ok ? '<span class="ok">PASS</span>' : '<span class="bad">FAIL</span>']);
+  }
+  function syntax(code) { try { new Function(code)(); return true; } catch (e) { return false; } }
+  function css(prop, val) {
+    try { return !!(window.CSS && CSS.supports && CSS.supports(prop, val)); } catch (e) { return false; }
+  }
+
+  var ua = navigator.userAgent || 'unknown';
+  var m = /Chrome\/(\d+)/.exec(ua);
+  info('Browser engine (Chrome version)', m ? m[1] : 'not Chrome-based');
+  info('Android version', (/Android ([\d.]+)/.exec(ua) || [0, 'n/a'])[1]);
+  info('Page address', location.protocol + '//' + location.host);
+  info('Device date/time', new Date().toString());
+  info('Screen / window (px)', screen.width + 'x' + screen.height + '  /  ' + window.innerWidth + 'x' + window.innerHeight + '  (pixel ratio ' + (window.devicePixelRatio || 1) + ')');
+  info('Full user-agent', ua);
+
+  test('structuredClone (hub + wheel need it)', typeof window.structuredClone === 'function');
+  test('Modern JS syntax  ??  (wheel needs it)', syntax('return null ?? 1'));
+  test('Modern JS syntax  ?.', syntax('var a = null; return a?.b'));
+  test('async / await', syntax('return (async function(){})'));
+  test('Promise + fetch', typeof window.Promise === 'function' && typeof window.fetch === 'function');
+  test('CSS  inset  (all games use it)', css('inset', '0'));
+  test('CSS  aspect-ratio', css('aspect-ratio', '1 / 1'));
+  test('CSS  100dvh (falls back OK if missing)', css('height', '100dvh'));
+  test('replaceChildren (hub needs it)', typeof document.body.replaceChildren === 'function');
+  test('Canvas 2D', !!(document.createElement('canvas').getContext && document.createElement('canvas').getContext('2d')));
+  test('Web Audio', !!(window.AudioContext || window.webkitAudioContext));
+  var ls = false;
+  try { localStorage.setItem('__t', '1'); ls = localStorage.getItem('__t') === '1'; localStorage.removeItem('__t'); } catch (e) {}
+  test('Saving settings (localStorage)', ls);
+
+  var html = '';
+  for (var i = 0; i < rows.length; i++) {
+    html += '<tr><td class="k">' + rows[i][0] + '</td><td>' + rows[i][1] + '</td></tr>';
+  }
+  document.getElementById('t').innerHTML = html;
+
+  var v = document.getElementById('verdict');
+  if (fails === 0) {
+    v.className = 'ok';
+    v.innerHTML = 'All checks passed. The browser is new enough for the games, so the problem is elsewhere (network, address, or how the board is set to load the page).';
+  } else {
+    v.className = 'bad';
+    v.innerHTML = fails + ' check(s) failed. The board’s browser is too old for parts of the games. Send me this screen and I will add compatibility fixes.';
+  }
 })();
 </script>
-</body></html>
+</body>
+</html>
